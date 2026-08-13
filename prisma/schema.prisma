@@ -6,3 +6,181 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum ChannelNiche {
+  FINANCE
+  TRUE_CRIME
+  PSYCHOLOGY
+  HISTORY
+  TECH
+  HEALTH
+  CONSPIRACY
+  MOTIVATION
+  RELATIONSHIPS
+  SPACE
+  LUXURY
+  LANGUAGE
+}
+
+enum TopicStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PROCESSED
+}
+
+enum ScriptStatus {
+  DRAFT
+  APPROVED
+  REGENERATING
+  QUEUED_FOR_AUDIO
+}
+
+enum VideoStatus {
+  PENDING_ASSETS
+  PROCESSING
+  READY_FOR_REVIEW
+  APPROVED
+  SCHEDULED
+  UPLOADING
+  PUBLISHED
+  FAILED
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  channels      Channel[]
+  topics        Topic[]   @relation("TopicApprover")
+  scripts       Script[]  @relation("ScriptApprover")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Channel {
+  id               String       @id @default(cuid())
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  niche            ChannelNiche
+  targetAudience   String       @default("US")
+  tone             String       @default("dramatic")
+  voicePreference  String       @default("auto")
+  youtubeChannelId String?
+  isActive         Boolean      @default(true)
+  topics           Topic[]
+  scripts          Script[]
+  videos           Video[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+}
+
+model Topic {
+  id            String      @id @default(cuid())
+  channelId     String
+  channel       Channel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  title         String
+  source        String
+  sourceUrl     String?
+  trendingScore Int         @default(0)
+  status        TopicStatus @default(PENDING)
+  approvedById  String?
+  approvedBy    User?       @relation("TopicApprover", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  scripts       Script[]
+  createdAt     DateTime    @default(now())
+}
+
+model Script {
+  id                String       @id @default(cuid())
+  topicId           String
+  topic             Topic        @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  channelId         String
+  channel           Channel      @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  hook              String
+  body              String
+  cta               String?
+  visualKeywords    String[]     @default([])
+  detectedMood      String?
+  wordCount         Int
+  estimatedDuration Int
+  status            ScriptStatus @default(DRAFT)
+  approvedById      String?
+  approvedBy        User?        @relation("ScriptApprover", fields: [approvedById], references: [id])
+  approvedAt        DateTime?
+  videos            Video[]
+  createdAt         DateTime     @default(now())
+}
+
+model Video {
+  id             String      @id @default(cuid())
+  scriptId       String
+  script         Script      @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  channelId      String
+  channel        Channel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  tags           String[]    @default([])
+  voiceUsed      String?
+  ociStorageKey  String?
+  status         VideoStatus @default(PENDING_ASSETS)
+  youtubeVideoId String?
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  uploadLogs     UploadLog[]
+  createdAt      DateTime    @default(now())
+}
+
+model UploadLog {
+  id        String   @id @default(cuid())
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  attempt   Int      @default(1)
+  status    String
+  error     String?
+  response  Json?
+  createdAt DateTime @default(now())
+}

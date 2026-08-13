@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Roboto_Mono } from "next/font/google";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const robotoMono = Roboto_Mono({
@@ -22,7 +23,10 @@ export default function RootLayout({
       lang="en"
       className={`${robotoMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col font-mono">{children}</body>
+      <body className="min-h-full flex flex-col font-mono">
+        {children}
+        <Toaster position="top-right" richColors />
+      </body>
     </html>
   );
 }
